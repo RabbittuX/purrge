@@ -189,6 +189,19 @@ class TestCleanSafety(Base):
         self.assertTrue(r["keep"] and r["claude"] and r["changed"] and r["notselected"])
         self.assertEqual(r["keys"], ["finishedAt", "freeAfter", "freeBefore", "freedBytes", "results"])
 
+    def test_old_review_cannot_delete_default_keep(self):
+        self.make()
+        r = self.e.run(r'''
+        from pathlib import Path
+        from clean import clean
+        p = Path.home() / "cache"
+        it = {"id": "c1", "path": str(p), "kind": "known-cache", "ruleId": "docker-data",
+              "mode": "whole", "defaultTier": "keep", "tier": "primary", "protected": False}
+        out = clean({"items": [it]}, ["c1"], log=lambda *a: None)
+        print("@@" + json.dumps([out["results"][0]["status"], (p/"sub/b.bin").exists()]))
+        ''')
+        self.assertEqual(r, ["skipped", True])
+
     def test_delete_mode(self):
         self.make()
         r = self.e.run(r'''
@@ -397,6 +410,20 @@ class TestClassify(Base):
         for need in ("-p", "--tools", "--no-session-persistence", "--max-turns"):
             self.assertIn(need, claude)
         self.assertEqual(claude[claude.index("--tools") + 1], "", "Claude 必须关掉全部工具")
+
+    def test_ai_cannot_override_default_keep(self):
+        r = self.e.run(r'''
+        import shutil
+        from common import load_config, save_config
+        from classify import classify
+        c = load_config(); c.update(aiEngine="claude", claudePath=shutil.which("claude")); save_config(c)
+        items = [{"id": name, "path": "/x/" + name, "sizeBytes": 10, "kind": kind,
+                  "defaultTier": "keep", "protected": False, "regenerable": False, "impactHint": hint}
+                 for name, kind, hint in [("repo", "large-dir", "版本库"), ("docker-data", "known-cache", "容器数据")]]
+        rv = classify({"items": items}, log=lambda *a: None)
+        print("@@" + json.dumps([rv["judgedBy"], [[x["tier"], x["reason"]] for x in rv["items"]]]))
+        ''')
+        self.assertEqual(r, ["ai", [["keep", "版本库"], ["keep", "容器数据"]]])
 
     def test_fallback(self):
         self.e.extra["FAKE_MODE"] = "fail"

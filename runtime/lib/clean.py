@@ -65,6 +65,9 @@ def clean(review, ids, log=print):
             res["message"] = "不在本次审查清单里"
             continue
         path = it["path"]
+        if it.get("defaultTier") == "keep":     # 旧审查清单里的 AI 判断可能覆盖了扫描时的「不清理」
+            res["message"] = "扫描时已标为不清理，已跳过"
+            continue
         if it.get("tier") == "keep" or is_protected(path, cfg, rules):
             res["message"] = "在保护名单内，已跳过"
             continue
