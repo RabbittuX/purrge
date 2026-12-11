@@ -254,6 +254,7 @@ class TestDirFingerprint(Base):
         if os.name != "nt":
             os.chmod(D / "unreadable/src/deep", 0o755)
         print("@@" + json.dumps({"st": {x["id"]: x["status"] for x in out["results"]},
+                                 "msg": {x["id"]: x["message"] for x in out["results"]},
                                  "exists": {n: (D / n).exists() for n in names}, "topMoved": moved}))
         """ % names)
         self.assertEqual(r["st"]["same"], "trashed", "没改动的照常移到回收站")
@@ -261,6 +262,7 @@ class TestDirFingerprint(Base):
         for n in ("add", "delete", "modify", "rename", "mkdir", "nofp", "fpnone"):
             self.assertEqual(r["st"][n], "skipped", n)
             self.assertTrue(r["exists"][n], n)
+        self.assertIn("先关掉它", r["msg"]["add"], "跳过时说清楚原因和办法")
         for n in ("add", "delete", "modify", "rename"):
             self.assertFalse(r["topMoved"][n], "这几种改动不会改变外层文件夹自己的修改时间（旧做法查不出来）")
         if not WIN:

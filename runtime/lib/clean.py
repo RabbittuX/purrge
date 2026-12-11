@@ -7,7 +7,7 @@ from pathlib import Path
 import plat
 from common import HOME, disk_status, du_bytes, is_protected, load_config, load_rules, same_fingerprint, tree_fingerprint
 
-# 这些是用户自己的文件/文件夹：删之前必须确认和扫描时一模一样
+# 这些是用户自己的文件/文件夹：删之前必须确认和扫描时一模一样（文件夹只核对不可重建的）
 DIR_KINDS = ("large-dir",)
 FILE_KINDS = ("large-file",)
 
@@ -30,7 +30,8 @@ def _to_trash(path):
 
 def _changed_since_scan(it, path):
     """用户文件删除前的复核：和扫描时不一致、或者没法确认，都返回跳过原因；确认没变返回 None。"""
-    if it["kind"] in DIR_KINDS:
+    # 只核对删了找不回、也重建不了的文件夹：能重建的缓存类不核对（软件一直在写的缓存，每次都对不上，会永远清不掉）
+    if it["kind"] in DIR_KINDS and not it.get("regenerable"):
         if "fingerprint" not in it:
             return "这份扫描结果来自旧版本，没法确认文件夹里有没有改动，为安全起见跳过，请重新扫描"
         if it["fingerprint"] is None:
@@ -39,7 +40,7 @@ def _changed_since_scan(it, path):
         if now is None:
             return "这个文件夹现在读不全（可能没有权限或正在变化），为安全起见跳过，请重新扫描"
         if not same_fingerprint(now, it["fingerprint"]):
-            return "扫描之后文件夹里有改动，为安全起见跳过，请重新扫描"
+            return "扫描之后文件夹里有新改动，为安全起见没有清理。如果是某个软件一直在往里写，先关掉它，再重新扫描"
     elif it["kind"] in FILE_KINDS:
         if not it.get("mtimeAtScan"):
             return "扫描时没能读到修改时间，没法确认有没有改动，为安全起见跳过，请重新扫描"
