@@ -60,6 +60,8 @@ def classify(candidates, log=print):
                 tier = row.get("tier")
                 if tier not in ("primary", "optional", "keep"):
                     continue
+                if it["defaultTier"] == "keep" and tier != "keep":
+                    continue                            # 版本库、Docker 数据等保留扫描时的档位和原因
                 if it.get("protected"):
                     tier = "keep"                       # 保护名单永远优先于 AI
                 if tier == "primary" and it["kind"] in ("large-file", "large-dir"):
