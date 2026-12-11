@@ -193,8 +193,7 @@ def scan(progress=print):
         it["mtimeAtScan"] = _stat(it["path"])[0]
     # 大文件夹记下整个文件夹的内容指纹，清理前逐项比对：扫描之后里面有任何改动就不删（#19）
     dirs = [it for it in items if it["kind"] == "large-dir"]
-    if dirs:
-        progress(f"记录 {len(dirs)} 个大文件夹的内容指纹…")
+    if dirs:                                   # 算在「统计大文件夹」这一步里，不单独报进度（App 按固定的几步显示进度）
         with ThreadPoolExecutor(4) as pool:
             for it, fp in zip(dirs, pool.map(lambda x: tree_fingerprint(x["path"]), dirs)):
                 it["fingerprint"] = fp
