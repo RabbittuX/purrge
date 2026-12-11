@@ -62,7 +62,7 @@ Purrge 有三个版本，核心功能相同：
 
 ## 🍎 Mac 应用
 
-<sub>1.0 新发布</sub>
+<sub>1.2 新版：性能监控、开机自启管理、全盘体检</sub>
 
 不想用终端？Purrge for Mac 把命令行版的功能做成了图形界面应用，下载打开就能用：
 
@@ -83,6 +83,22 @@ Purrge 有三个版本，核心功能相同：
 **⚙️ 白名单、深色模式、开机自启**<br><sub>设置和命令行版共用</sub>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+**🩺 全盘体检**<br><sub>1~2 分钟统计整块磁盘的空间去向，找出规则库漏掉的大目录交给 AI 判断；清理过的大目录会被记住，以后日常扫描自动识别</sub>
+</td>
+<td width="50%" valign="top">
+**📈 性能监控**<br><sub>实时 CPU 和内存，按 App 汇总排行；内存一直涨、占着端口的开发服务器等问题提前提醒，AI 诊断给出能直接点的处理办法</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+**🚀 开机自启管理**<br><sub>列出开机自动打开的软件，一键关掉不需要的，随时能打开回来；卸载后残留的启动项可以清除</sub>
+</td>
+<td width="50%" valign="top">
+**📶 实时网速与带宽测速**<br><sub>菜单栏和悬浮球显示上传、下载速度，一键测出最大下载、上传速度和满载延迟</sub>
+</td>
+</tr>
 </table>
 
 ### 界面预览
@@ -91,7 +107,7 @@ Purrge 有三个版本，核心功能相同：
 <tr>
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app/home-dark.png"><img src="docs/screenshots/app/home-light.png" alt="概览" width="100%"></picture>
-<p align="center"><b>概览</b><br><sub>剩余空间、上次扫描的大头一眼看清</sub></p>
+<p align="center"><b>概览</b><br><sub>剩余空间、快速扫描和全盘体检两个入口、上次扫描的大头</sub></p>
 </td>
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app/ai-dark.png"><img src="docs/screenshots/app/ai-light.png" alt="AI 引擎" width="100%"></picture>
@@ -106,6 +122,16 @@ Purrge 有三个版本，核心功能相同：
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app/review-dark.png"><img src="docs/screenshots/app/review-light.png" alt="清理审查" width="100%"></picture>
 <p align="center"><b>清理审查</b><br><sub>逐项说明用途与影响，勾选确认后才清理</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app/checkup-dark.png"><img src="docs/screenshots/app/checkup-light.png" alt="全盘体检" width="100%"></picture>
+<p align="center"><b>全盘体检</b><br><sub>空间去哪了一条图看清，AI 识别规则库不认识的大目录</sub></p>
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app/perf-dark.png"><img src="docs/screenshots/app/perf-light.png" alt="性能" width="100%"></picture>
+<p align="center"><b>性能</b><br><sub>找出拖慢电脑的 App，说明能不能关、关了有什么影响</sub></p>
 </td>
 </tr>
 </table>
@@ -127,7 +153,7 @@ Purrge 有三个版本，核心功能相同：
 
 ## 🪟 Windows 应用
 
-<sub>1.1 新发布</sub>
+<sub>1.2 新版：多磁盘监控、性能监控、开机自启管理、全盘体检</sub>
 
 Purrge for Windows 和 Mac 应用功能一致，界面相同，下载解压就能用：
 
@@ -146,6 +172,22 @@ Purrge for Windows 和 Mac 应用功能一致，界面相同，下载解压就�
 </td>
 <td width="50%" valign="top">
 **📶 实时网速与带宽测速**<br><sub>悬浮球显示上传、下载速度和网络状态，一键测出最大下载、上传速度和满载延迟</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+**💽 所有磁盘一起看**<br><sub>C、D、E 盘的剩余空间都在概览页，每块盘单独设提醒线；哪块盘不够就只体检哪块</sub>
+</td>
+<td width="50%" valign="top">
+**🩺 全盘体检**<br><sub>统计所有磁盘的空间去向，找出规则库漏掉的大目录交给 AI 判断</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+**📈 性能监控**<br><sub>实时 CPU 和内存（与任务管理器同一口径），按软件汇总排行，AI 诊断；WSL、Docker 等开发者专项</sub>
+</td>
+<td width="50%" valign="top">
+**🚀 开机自启管理**<br><sub>和任务管理器「启动应用」同一份列表，一键关掉不需要的，随时能打开回来</sub>
 </td>
 </tr>
 </table>
@@ -430,7 +472,7 @@ purrge uninstall --purge   # 同时删除设置、扫描记录以及 Purrge 自�
 <details>
 <summary><b>在哪里看更新日志？</b></summary>
 
-命令行版每个版本的更新内容都在 [Releases](https://github.com/RabbittuX/purrge/releases)；Mac 应用的说明在 [Purrge for Mac 1.0.0](https://github.com/RabbittuX/purrge/releases/tag/mac-v1.0.0)。
+命令行版每个版本的更新内容都在 [Releases](https://github.com/RabbittuX/purrge/releases)；Mac 和 Windows 应用的更新内容在[官网更新日志](https://static.yellowrabbit.online/purrge/index.html#changelog)。
 
 </details>
 
