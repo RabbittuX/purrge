@@ -157,3 +157,41 @@ def latest_run():
         return None
     runs = sorted(p for p in RUNS.iterdir() if p.is_dir())
     return runs[-1] if runs else None
+
+
+def tree_fingerprint(path, limit=20):
+    """文件夹的「内容指纹」：[整个文件夹里最晚的修改时间, 文件和子文件夹总数]。
+
+    下面任何一层增、删、改、改名，最晚修改时间或总数都会变（#19：只看文件夹自己的修改时间，
+    子文件夹里的改动检测不到）。不跟随符号链接。读不全（没权限、读到一半消失）或超过 limit 秒
+    返回 None，调用方按「无法确认」处理，不能当作没变。"""
+    deadline = time.time() + limit
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    latest, count = st.st_mtime, 0
+    if not os.path.isdir(path) or os.path.islink(path):
+        return [latest, 1]
+    stack = [path]
+    while stack:
+        if time.time() > deadline:
+            return None
+        cur = stack.pop()
+        try:
+            with os.scandir(cur) as it:
+                for e in it:
+                    est = e.stat(follow_symlinks=False)
+                    count += 1
+                    if est.st_mtime > latest:
+                        latest = est.st_mtime
+                    if e.is_dir(follow_symlinks=False):
+                        stack.append(e.path)
+        except OSError:
+            return None
+    return [latest, count]
+
+
+def same_fingerprint(a, b):
+    return (isinstance(a, list) and isinstance(b, list) and len(a) == 2 == len(b)
+            and a[1] == b[1] and abs(a[0] - b[0]) < 1e-6)

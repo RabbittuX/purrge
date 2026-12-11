@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common import (HOME, data_volume, disk_status, du_bytes, expand, is_protected, load_config, load_rules,
-                    running_processes, scan_dir_problem)
+                    running_processes, scan_dir_problem, tree_fingerprint)
 
 MB = 1024 * 1024
 
@@ -191,6 +191,13 @@ def scan(progress=print):
     for i, it in enumerate(items, 1):
         it["id"] = f"c{i:03d}"
         it["mtimeAtScan"] = _stat(it["path"])[0]
+    # 大文件夹记下整个文件夹的内容指纹，清理前逐项比对：扫描之后里面有任何改动就不删（#19）
+    dirs = [it for it in items if it["kind"] == "large-dir"]
+    if dirs:
+        progress(f"记录 {len(dirs)} 个大文件夹的内容指纹…")
+        with ThreadPoolExecutor(4) as pool:
+            for it, fp in zip(dirs, pool.map(lambda x: tree_fingerprint(x["path"]), dirs)):
+                it["fingerprint"] = fp
     return {"scannedAt": time.time(), "volume": data_volume(), "freeBytes": free, "totalBytes": total,
             "thresholdGB": cfg["thresholdGB"], "items": items}
 
