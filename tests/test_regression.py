@@ -206,6 +206,89 @@ class TestCleanSafety(Base):
 
 
 
+class TestDirFingerprint(Base):
+    """#19：大文件夹删除前的复核要看整个文件夹，子文件夹里增、删、改、改名都要能发现；没法确认时一律不删。"""
+
+    def make_proj(self, name):
+        p = self.e.home / "Downloads" / name
+        (p / "src/deep").mkdir(parents=True)
+        (p / "data").mkdir()
+        (p / "src/a.txt").write_bytes(b"a" * 4096)
+        (p / "src/deep/b.txt").write_bytes(b"b" * 4096)
+        (p / "data/c.bin").write_bytes(b"x" * 4096)
+        return p
+
+    def test_changes_inside_subfolders_are_detected(self):
+        names = ["same", "add", "delete", "modify", "rename", "mkdir", "nofp", "fpnone", "unreadable"]
+        for n in names:
+            self.make_proj(n)
+        r = self.e.run(r"""
+        import os, time
+        from pathlib import Path
+        from common import tree_fingerprint
+        from clean import clean
+        D = Path.home() / "Downloads"
+        names = %r
+        items = []
+        for i, n in enumerate(names):
+            p = D / n
+            it = {"id": n, "path": str(p), "kind": "large-dir", "mode": "whole", "tier": "optional",
+                  "mtimeAtScan": os.stat(p).st_mtime, "fingerprint": tree_fingerprint(str(p))}
+            items.append(it)
+        by = {x["id"]: x for x in items}
+        del by["nofp"]["fingerprint"]                       # 旧版本留下的扫描结果
+        by["fpnone"]["fingerprint"] = None                   # 扫描时没读完
+        time.sleep(0.05)
+        top = {n: os.stat(D / n).st_mtime for n in names}
+        (D / "add/src/deep/new.txt").write_text("new")
+        os.remove(D / "delete/src/deep/b.txt")
+        old = os.stat(D / "modify/src/deep/b.txt").st_mtime
+        with open(D / "modify/src/deep/b.txt", "a") as f: f.write("changed")
+        os.utime(D / "modify/src/deep/b.txt", (old + 5, old + 5))
+        os.rename(D / "rename/src/deep/b.txt", D / "rename/src/deep/b2.txt")
+        (D / "mkdir/data/sub").mkdir()
+        if os.name != "nt":
+            os.chmod(D / "unreadable/src/deep", 0)
+        moved = {n: os.stat(D / n).st_mtime != top[n] for n in names}
+        out = clean({"items": items}, names, log=lambda *a: None)
+        if os.name != "nt":
+            os.chmod(D / "unreadable/src/deep", 0o755)
+        print("@@" + json.dumps({"st": {x["id"]: x["status"] for x in out["results"]},
+                                 "msg": {x["id"]: x["message"] for x in out["results"]},
+                                 "exists": {n: (D / n).exists() for n in names}, "topMoved": moved}))
+        """ % names)
+        self.assertEqual(r["st"]["same"], "trashed", "没改动的照常移到回收站")
+        self.assertFalse(r["exists"]["same"])
+        for n in ("add", "delete", "modify", "rename", "mkdir", "nofp", "fpnone"):
+            self.assertEqual(r["st"][n], "skipped", n)
+            self.assertTrue(r["exists"][n], n)
+        self.assertIn("先关掉它", r["msg"]["add"], "跳过时说清楚原因和办法")
+        for n in ("add", "delete", "modify", "rename"):
+            self.assertFalse(r["topMoved"][n], "这几种改动不会改变外层文件夹自己的修改时间（旧做法查不出来）")
+        if not WIN:
+            self.assertEqual(r["st"]["unreadable"], "skipped", "读不全的文件夹不能当作没变")
+
+    def test_scan_records_fingerprint(self):
+        p = self.make_proj("proj")
+        r = self.e.run(r"""
+        import scan as S
+        orig = S.load_rules
+        def rules():
+            r = orig(); r["largeScan"] = dict(r["largeScan"], fileMinMB=100, dirMinMB=0.003); return r
+        S.load_rules = rules
+        out = S.scan(progress=lambda *a: None)
+        from common import tree_fingerprint
+        print("@@" + json.dumps([[x["name"], x.get("fingerprint"), tree_fingerprint(x["path"])] for x in out["items"] if x["kind"] == "large-dir"]))
+        """)
+        self.assertTrue(r, "测试目录里应该至少有一个大文件夹")
+        for name, fp, now in r:
+            self.assertIsInstance(fp, list, name)
+            self.assertEqual(fp, now, name)
+        src = [fp for name, fp, _ in r if name == "src"]
+        if src:
+            self.assertEqual(src[0][1], 3, "src 下：deep 文件夹 + a.txt + deep/b.txt")
+
+
 class TestCleanRobust(Base):
     """#6：移到回收站这一步出任何异常都不能中断整批，也不能让审查页一直转圈。"""
 
