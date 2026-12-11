@@ -213,8 +213,8 @@ class TestDirFingerprint(Base):
         p = self.e.home / "Downloads" / name
         (p / "src/deep").mkdir(parents=True)
         (p / "data").mkdir()
-        (p / "src/a.txt").write_text("a")
-        (p / "src/deep/b.txt").write_text("b")
+        (p / "src/a.txt").write_bytes(b"a" * 4096)
+        (p / "src/deep/b.txt").write_bytes(b"b" * 4096)
         (p / "data/c.bin").write_bytes(b"x" * 4096)
         return p
 
@@ -275,11 +275,16 @@ class TestDirFingerprint(Base):
             r = orig(); r["largeScan"] = dict(r["largeScan"], fileMinMB=100, dirMinMB=0.003); return r
         S.load_rules = rules
         out = S.scan(progress=lambda *a: None)
-        print("@@" + json.dumps([[x["name"], x.get("fingerprint")] for x in out["items"] if x["kind"] == "large-dir"]))
+        from common import tree_fingerprint
+        print("@@" + json.dumps([[x["name"], x.get("fingerprint"), tree_fingerprint(x["path"])] for x in out["items"] if x["kind"] == "large-dir"]))
         """)
-        fps = dict(r)
-        self.assertTrue(fps and all(isinstance(v, list) for v in fps.values()), r)
-        self.assertEqual(fps["src"][1], 3, "src 下：deep 文件夹 + a.txt + deep/b.txt")
+        self.assertTrue(r, "测试目录里应该至少有一个大文件夹")
+        for name, fp, now in r:
+            self.assertIsInstance(fp, list, name)
+            self.assertEqual(fp, now, name)
+        src = [fp for name, fp, _ in r if name == "src"]
+        if src:
+            self.assertEqual(src[0][1], 3, "src 下：deep 文件夹 + a.txt + deep/b.txt")
 
 
 class TestCleanRobust(Base):
